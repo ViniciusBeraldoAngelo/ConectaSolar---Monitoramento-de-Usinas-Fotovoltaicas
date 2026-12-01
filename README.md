@@ -4,6 +4,13 @@ App de monitoramento de usinas solares. O dono da usina acompanha a geração de
 
 Projeto da disciplina Projetos III do curso de Engenharia de Software da UNIGOIÁS. A documentação do trabalho está em [`docs/`](docs).
 
+## Autores
+
+- Vinicius Beraldo Angelo
+- Gabryelle Gomes Lima
+
+As telas começaram como protótipo no Lovable. O backend e a integração com o frontend foram desenvolvidos com apoio do Claude (Anthropic).
+
 O projeto tem duas partes:
 
 | Pasta | O que é | Stack |
