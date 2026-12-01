@@ -1,0 +1,391 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Sistema de design — Conecta Solar Monitor
+ * Tema roxo/azulado, visual limpo e sereno.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.972 0.01 290);
+  --foreground: oklch(0.24 0.045 282);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.045 282);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.045 282);
+  --primary: oklch(0.546 0.215 277);
+  --primary-foreground: oklch(0.978 0.008 285);
+  --primary-soft: oklch(0.93 0.045 282);
+  --secondary: oklch(0.94 0.025 285);
+  --secondary-foreground: oklch(0.35 0.08 280);
+  --muted: oklch(0.955 0.015 288);
+  --muted-foreground: oklch(0.52 0.035 282);
+  --accent: oklch(0.94 0.025 285);
+  --accent-foreground: oklch(0.35 0.08 280);
+  --destructive: oklch(0.577 0.215 27.3);
+  --destructive-foreground: oklch(0.98 0.005 280);
+  --success: oklch(0.62 0.15 160);
+  --success-foreground: oklch(0.98 0.01 160);
+  --border: oklch(0.905 0.02 288);
+  --input: oklch(0.905 0.02 288);
+  --ring: oklch(0.546 0.215 277);
+  --chart-1: oklch(0.546 0.215 277);
+  --chart-2: oklch(0.62 0.17 300);
+  --chart-3: oklch(0.55 0.16 255);
+  --chart-4: oklch(0.75 0.12 290);
+  --chart-5: oklch(0.82 0.08 295);
+}
+
+/* Variações de tema de destaque */
+:root[data-accent="azul"] {
+  --primary: oklch(0.546 0.185 255);
+  --primary-soft: oklch(0.93 0.04 258);
+  --ring: oklch(0.546 0.185 255);
+  --chart-1: oklch(0.546 0.185 255);
+}
+
+:root[data-accent="violeta"] {
+  --primary: oklch(0.52 0.235 295);
+  --primary-soft: oklch(0.925 0.05 298);
+  --ring: oklch(0.52 0.235 295);
+  --chart-1: oklch(0.52 0.235 295);
+}
+
+.dark {
+  --background: oklch(0.165 0.03 285);
+  --foreground: oklch(0.955 0.012 288);
+  --card: oklch(0.215 0.035 285);
+  --card-foreground: oklch(0.955 0.012 288);
+  --popover: oklch(0.215 0.035 285);
+  --popover-foreground: oklch(0.955 0.012 288);
+  --primary: oklch(0.68 0.19 279);
+  --primary-foreground: oklch(0.19 0.03 282);
+  --primary-soft: oklch(0.28 0.06 282);
+  --secondary: oklch(0.265 0.045 285);
+  --secondary-foreground: oklch(0.9 0.02 288);
+  --muted: oklch(0.26 0.04 285);
+  --muted-foreground: oklch(0.68 0.03 285);
+  --accent: oklch(0.265 0.045 285);
+  --accent-foreground: oklch(0.9 0.02 288);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.98 0.005 280);
+  --success: oklch(0.7 0.15 160);
+  --success-foreground: oklch(0.15 0.03 160);
+  --border: oklch(0.3 0.035 285);
+  --input: oklch(0.32 0.035 285);
+  --ring: oklch(0.68 0.19 279);
+  --chart-1: oklch(0.68 0.19 279);
+  --chart-2: oklch(0.7 0.15 300);
+  --chart-3: oklch(0.65 0.15 255);
+  --chart-4: oklch(0.75 0.1 290);
+  --chart-5: oklch(0.8 0.07 295);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Animação das barras do gráfico */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Animações minimalistas da tela de login */
+@keyframes orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.06);
+  }
+}
+
+.orb-drift {
+  animation: orb-drift 14s ease-in-out infinite;
+}
+
+.orb-drift-slow {
+  animation: orb-drift 20s ease-in-out infinite reverse;
+}
+
+@keyframes halo-pulse {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.halo-pulse {
+  animation: halo-pulse 4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes line-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1200%);
+    opacity: 0;
+  }
+}
+
+.line-sweep {
+  animation: line-sweep 9s linear infinite;
+}
+
+/* --- Cena animada da tela de login (desktop + mobile) --- */
+
+/* Aurora suave que muda lentamente de posição */
+@keyframes aurora-shift {
+  0%,
+  100% {
+    transform: translate3d(-6%, 0, 0) scale(1.05) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(6%, -4%, 0) scale(1.15) rotate(8deg);
+    opacity: 0.7;
+  }
+}
+
+.aurora {
+  animation: aurora-shift 22s ease-in-out infinite;
+}
+
+/* Raios do sol girando devagar */
+@keyframes ray-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ray-spin {
+  animation: ray-spin 60s linear infinite;
+}
+
+.ray-spin-reverse {
+  animation: ray-spin 90s linear infinite reverse;
+}
+
+/* Partículas de energia subindo */
+@keyframes particle-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-140px) scale(1);
+    opacity: 0;
+  }
+}
+
+.particle-rise {
+  animation: particle-rise 11s ease-in-out infinite;
+}
+
+/* Anéis concêntricos expandindo a partir do logo */
+@keyframes ring-expand {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.ring-expand {
+  animation: ring-expand 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Grade sutil deslizando (efeito de painel fotovoltaico) */
+@keyframes grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 56px;
+  }
+}
+
+.grid-drift {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  animation: grid-drift 18s linear infinite;
+}
+
+/* Barrinhas de geração pulsando */
+@keyframes bar-breathe {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.bar-breathe {
+  transform-origin: bottom;
+  animation: bar-breathe 4.5s ease-in-out infinite;
+}
+
+/* Linha de horizonte com brilho passando */
+@keyframes shine-x {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.shine-x {
+  animation: shine-x 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-drift,
+  .orb-drift-slow,
+  .halo-pulse,
+  .line-sweep,
+  .aurora,
+  .ray-spin,
+  .ray-spin-reverse,
+  .particle-rise,
+  .ring-expand,
+  .grid-drift,
+  .bar-breathe,
+  .shine-x {
+    animation: none;
+  }
+}
+
+/* Impressão / "Salvar como PDF": mostra só o conteúdo da página */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  body {
+    background: white;
+  }
+  .fade-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
