@@ -44,6 +44,42 @@ export function signUp(nome: string, email: string, senha: string): Promise<Sess
   return autenticar("/api/auth/registro", { nome, email, senha });
 }
 
+/** RF03: pede o link de redefinição. A resposta é a mesma, exista ou não a conta. */
+export async function esqueciSenha(email: string): Promise<string> {
+  const dados = await chamarPublico<{ mensagem: string }>("/api/auth/esqueci-senha", { email });
+  return dados.mensagem;
+}
+
+export async function redefinirSenha(token: string, novaSenha: string): Promise<void> {
+  await chamarPublico<void>("/api/auth/redefinir-senha", { token, novaSenha });
+}
+
+// Rotas públicas da API (sem token): devolve o corpo ou lança um erro com a mensagem da API
+async function chamarPublico<T>(caminho: string, corpo: Record<string, string>): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${caminho}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+  } catch {
+    throw new Error("Não foi possível conectar à API. Confira se ela está rodando.");
+  }
+  if (!res.ok) {
+    let mensagem = `Erro ${res.status} ao falar com a API.`;
+    try {
+      const erro = (await res.json()) as { detail?: string; campos?: Record<string, string> };
+      mensagem =
+        (erro.campos ? Object.values(erro.campos)[0] : undefined) ?? erro.detail ?? mensagem;
+    } catch {
+      // resposta sem corpo JSON
+    }
+    throw new Error(mensagem);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
 // Login e cadastro devolvem o mesmo formato: token + dados do usuário
 async function autenticar(caminho: string, corpo: Record<string, string>): Promise<Session> {
   let res: Response;

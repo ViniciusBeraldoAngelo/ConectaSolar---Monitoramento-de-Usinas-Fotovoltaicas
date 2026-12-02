@@ -24,6 +24,18 @@ public final class AuthDtos {
             @NotBlank(message = "Informe a senha.") @Size(min = 8, max = 72, message = "A senha precisa ter entre 8 e 72 caracteres.") String senha) {
     }
 
+    public record EsqueciSenhaRequest(
+            @NotBlank(message = "Informe o e-mail.") @Email(message = "E-mail inválido.") String email) {
+    }
+
+    public record RedefinirSenhaRequest(
+            @NotBlank(message = "Link inválido.") String token,
+            @NotBlank(message = "Informe a nova senha.") @Size(min = 8, max = 72, message = "A senha precisa ter entre 8 e 72 caracteres.") String novaSenha) {
+    }
+
+    public record MensagemResponse(String mensagem) {
+    }
+
     public record TokenResponse(String token, Instant expiraEm, UsuarioResponse usuario) {
     }
 }

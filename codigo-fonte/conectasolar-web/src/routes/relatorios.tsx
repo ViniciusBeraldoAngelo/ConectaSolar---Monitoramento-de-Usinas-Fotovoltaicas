@@ -4,7 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { FileBarChart, FileDown, Sun, Plug, Scale } from "lucide-react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { EnergyChart } from "@/components/EnergyChart";
-import { buscarGeracao, listarFaturas, formatKwh, formatBRL } from "@/lib/solar-data";
+import {
+  buscarGeracao,
+  buscarIndicadores,
+  listarFaturas,
+  formatKwh,
+  formatBRL,
+} from "@/lib/solar-data";
 import { useUsinaAtual } from "@/lib/queries";
 
 export const Route = createFileRoute("/relatorios")({
@@ -63,6 +69,12 @@ function ReportsPage() {
     queryFn: () => buscarGeracao(usinaId!, "ano"),
     enabled: !!usinaId,
   });
+  // Economia vem pronta da API (produção exata x tarifa), igual ao painel de geração
+  const indicadoresQ = useQuery({
+    queryKey: ["indicadores", usinaId, "ano", undefined, undefined],
+    queryFn: () => buscarIndicadores(usinaId!, "ano"),
+    enabled: !!usinaId,
+  });
   const faturasQ = useQuery({
     queryKey: ["faturas", usinaId],
     queryFn: () => listarFaturas(usinaId!),
@@ -85,7 +97,7 @@ function ReportsPage() {
 
   const totalGeracao = geracaoQ.data?.totalKwh ?? 0;
   const totalConsumo = consumo.reduce((s, d) => s + d.kwh, 0);
-  const economia = totalGeracao * (usina?.tarifaKwh ?? 0);
+  const economia = indicadoresQ.data?.economiaReais ?? totalGeracao * (usina?.tarifaKwh ?? 0);
 
   const dadosGrafico = tipo === "consumo" ? consumo : geracao;
   const dadosComparativo = tipo === "comparativo" ? consumo : undefined;

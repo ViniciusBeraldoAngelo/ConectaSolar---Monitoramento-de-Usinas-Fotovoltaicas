@@ -85,8 +85,13 @@ public class GeracaoService {
         BigDecimal producao = leituras.somarEnergia(usina.getId(), intervalo.inicio(), intervalo.fim());
         BigDecimal producaoAnterior = leituras.somarEnergia(usina.getId(), anterior.inicio(), anterior.fim());
 
+        // Só compara quando há leituras cobrindo o período anterior inteiro.
+        // Sem isso, um ano anterior com só dois meses de histórico daria +700%.
+        LocalDate primeiroDia = leituras.primeiroDiaDaUsina(usina.getId());
+        boolean anteriorCompleto = primeiroDia != null && !primeiroDia.isAfter(anterior.inicio());
+
         BigDecimal variacao = null;
-        if (producaoAnterior.signum() > 0) {
+        if (anteriorCompleto && producaoAnterior.signum() > 0) {
             variacao = producao.subtract(producaoAnterior)
                     .multiply(BigDecimal.valueOf(100))
                     .divide(producaoAnterior, 1, RoundingMode.HALF_UP);

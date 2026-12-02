@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Sun, Mail, Lock, User, ArrowRight, ShieldCheck, TrendingUp, Leaf } from "lucide-react";
-import { signIn, signUp } from "@/lib/auth";
+import { esqueciSenha, signIn, signUp } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -32,8 +32,10 @@ const DESTAQUES = [
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [modo, setModo] = useState<"entrar" | "cadastrar">("entrar");
+  const [modo, setModo] = useState<"entrar" | "cadastrar" | "recuperar">("entrar");
   const cadastrando = modo === "cadastrar";
+  const recuperando = modo === "recuperar";
+  const [aviso, setAviso] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [email, setEmail] = useState("");
@@ -49,6 +51,17 @@ function LoginPage() {
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setErro("Informe um e-mail válido.");
+      return;
+    }
+    if (recuperando) {
+      setErro(null);
+      setCarregando(true);
+      try {
+        setAviso(await esqueciSenha(email));
+      } catch (err) {
+        setErro(err instanceof Error ? err.message : "Não foi possível enviar o link.");
+      }
+      setCarregando(false);
       return;
     }
     if (!senha) {
@@ -78,12 +91,14 @@ function LoginPage() {
     }
   };
 
-  const trocarModo = () => {
-    setModo(cadastrando ? "entrar" : "cadastrar");
+  const irPara = (novo: "entrar" | "cadastrar" | "recuperar") => {
+    setModo(novo);
     setErro(null);
+    setAviso(null);
     setSenha("");
     setConfirmacao("");
   };
+  const trocarModo = () => irPara(cadastrando ? "entrar" : "cadastrar");
 
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
@@ -278,12 +293,18 @@ function LoginPage() {
           </div>
 
           <h1 className="mt-8 font-display text-3xl font-bold tracking-tight lg:mt-0">
-            {cadastrando ? "Crie sua conta" : "Bem-vindo de volta"}
+            {cadastrando
+              ? "Crie sua conta"
+              : recuperando
+                ? "Recuperar senha"
+                : "Bem-vindo de volta"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {cadastrando
               ? "Depois do cadastro, você registra sua usina e já acompanha a geração."
-              : "Entre com seu e-mail para acessar o painel da sua usina."}
+              : recuperando
+                ? "Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova."
+                : "Entre com seu e-mail para acessar o painel da sua usina."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-4">
@@ -319,20 +340,33 @@ function LoginPage() {
               </div>
             </label>
 
-            <label className="block">
-              <span className="text-xs font-semibold text-muted-foreground">Senha</span>
-              <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
-                <Lock className="size-4 shrink-0 text-muted-foreground" />
-                <input
-                  type="password"
-                  autoComplete={cadastrando ? "new-password" : "current-password"}
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder={cadastrando ? "Pelo menos 8 caracteres" : "••••••••"}
-                  className="w-full bg-transparent py-3 text-sm outline-none"
-                />
+            {!recuperando && (
+              <label className="block">
+                <span className="text-xs font-semibold text-muted-foreground">Senha</span>
+                <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
+                  <Lock className="size-4 shrink-0 text-muted-foreground" />
+                  <input
+                    type="password"
+                    autoComplete={cadastrando ? "new-password" : "current-password"}
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder={cadastrando ? "Pelo menos 8 caracteres" : "••••••••"}
+                    className="w-full bg-transparent py-3 text-sm outline-none"
+                  />
+                </div>
+              </label>
+            )}
+            {modo === "entrar" && (
+              <div className="-mt-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => irPara("recuperar")}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Esqueci minha senha
+                </button>
               </div>
-            </label>
+            )}
 
             {cadastrando && (
               <label className="block">
@@ -358,6 +392,14 @@ function LoginPage() {
                 {erro}
               </p>
             )}
+            {aviso && (
+              <p
+                role="status"
+                className="rounded-xl bg-success/10 p-3 text-xs font-medium text-success"
+              >
+                {aviso}
+              </p>
+            )}
 
             <button
               type="submit"
@@ -367,23 +409,39 @@ function LoginPage() {
               {carregando
                 ? cadastrando
                   ? "Criando conta..."
-                  : "Entrando..."
+                  : recuperando
+                    ? "Enviando..."
+                    : "Entrando..."
                 : cadastrando
                   ? "Criar conta"
-                  : "Entrar"}
+                  : recuperando
+                    ? "Enviar link"
+                    : "Entrar"}
               {!carregando && <ArrowRight className="size-4" />}
             </button>
           </form>
 
           <p className="mt-5 text-center text-sm text-muted-foreground">
-            {cadastrando ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
-            <button
-              type="button"
-              onClick={trocarModo}
-              className="font-semibold text-primary hover:underline"
-            >
-              {cadastrando ? "Entrar" : "Criar conta"}
-            </button>
+            {recuperando ? (
+              <button
+                type="button"
+                onClick={() => irPara("entrar")}
+                className="font-semibold text-primary hover:underline"
+              >
+                Voltar para o login
+              </button>
+            ) : (
+              <>
+                {cadastrando ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
+                <button
+                  type="button"
+                  onClick={trocarModo}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {cadastrando ? "Entrar" : "Criar conta"}
+                </button>
+              </>
+            )}
           </p>
 
           <p className="mt-4 rounded-xl bg-muted p-3 text-xs text-muted-foreground">

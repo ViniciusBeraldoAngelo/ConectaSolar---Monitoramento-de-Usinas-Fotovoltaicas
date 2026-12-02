@@ -29,6 +29,13 @@ public class Usuario {
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
+    /** Logins errados seguidos desde o último acerto (RF02). */
+    @Column(name = "tentativas_falhas", nullable = false)
+    private Integer tentativasFalhas = 0;
+
+    @Column(name = "bloqueado_ate")
+    private Instant bloqueadoAte;
+
     protected Usuario() {
         // exigido pelo JPA
     }
@@ -38,6 +45,40 @@ public class Usuario {
         this.email = email;
         this.senhaHash = senhaHash;
         this.criadoEm = criadoEm;
+    }
+
+    public boolean estaBloqueado(Instant agora) {
+        return bloqueadoAte != null && agora.isBefore(bloqueadoAte);
+    }
+
+    /**
+     * Registra um login errado. Ao chegar no limite, bloqueia a conta pelo tempo informado
+     * e zera a contagem.
+     *
+     * @return true se esta falha bloqueou a conta
+     */
+    public boolean registrarFalha(Instant agora, int limite, java.time.Duration bloqueio) {
+        tentativasFalhas = tentativasFalhas + 1;
+        if (tentativasFalhas >= limite) {
+            bloqueadoAte = agora.plus(bloqueio);
+            tentativasFalhas = 0;
+            return true;
+        }
+        return false;
+    }
+
+    public void registrarAcesso() {
+        tentativasFalhas = 0;
+        bloqueadoAte = null;
+    }
+
+    public void alterarSenha(String novoHash) {
+        this.senhaHash = novoHash;
+        registrarAcesso();
+    }
+
+    public Instant getBloqueadoAte() {
+        return bloqueadoAte;
     }
 
     public Long getId() {

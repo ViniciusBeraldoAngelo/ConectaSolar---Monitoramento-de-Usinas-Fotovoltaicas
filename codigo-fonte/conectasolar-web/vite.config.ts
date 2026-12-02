@@ -10,6 +10,8 @@ export default defineConfig(({ command }) => ({
   base: "./",
   server: {
     port: 8080,
+    // Em desenvolvimento, /api vai para a API na porta 8081 (mesma origem, sem CORS)
+    proxy: { "/api": "http://localhost:8081" },
   },
   resolve: {
     alias: { "@": `${process.cwd()}/src` },

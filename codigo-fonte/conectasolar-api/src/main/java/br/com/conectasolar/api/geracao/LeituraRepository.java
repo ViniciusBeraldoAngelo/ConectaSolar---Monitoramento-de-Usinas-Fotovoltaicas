@@ -54,6 +54,10 @@ public interface LeituraRepository extends JpaRepository<LeituraGeracao, Long> {
             where l.inversor.usina.id = :usinaId and l.dataLocal between :de and :ate""")
     BigDecimal somarKwpVezesIrradiancia(Long usinaId, LocalDate de, LocalDate ate);
 
+    /** Primeiro dia com leitura da usina (null se ainda não há leituras). */
+    @Query("select min(l.dataLocal) from LeituraGeracao l where l.inversor.usina.id = :usinaId")
+    LocalDate primeiroDiaDaUsina(Long usinaId);
+
     @Query("select max(l.momento) from LeituraGeracao l where l.inversor.usina.id = :usinaId")
     Instant ultimoMomentoDaUsina(Long usinaId);
 

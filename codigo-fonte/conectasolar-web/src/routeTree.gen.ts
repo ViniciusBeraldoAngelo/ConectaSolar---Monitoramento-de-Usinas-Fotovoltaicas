@@ -14,6 +14,7 @@ import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as FaturasRouteImport } from './routes/faturas'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NovaUsinaRouteImport } from './routes/nova-usina'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as ServicosRouteImport } from './routes/servicos'
 
@@ -42,6 +43,11 @@ const NovaUsinaRoute = NovaUsinaRouteImport.update({
   path: '/nova-usina',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RelatoriosRoute = RelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/faturas': typeof FaturasRoute
   '/login': typeof LoginRoute
   '/nova-usina': typeof NovaUsinaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/faturas': typeof FaturasRoute
   '/login': typeof LoginRoute
   '/nova-usina': typeof NovaUsinaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/faturas': typeof FaturasRoute
   '/login': typeof LoginRoute
   '/nova-usina': typeof NovaUsinaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/faturas'
     | '/login'
     | '/nova-usina'
+    | '/redefinir-senha'
     | '/relatorios'
     | '/servicos'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/faturas'
     | '/login'
     | '/nova-usina'
+    | '/redefinir-senha'
     | '/relatorios'
     | '/servicos'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/faturas'
     | '/login'
     | '/nova-usina'
+    | '/redefinir-senha'
     | '/relatorios'
     | '/servicos'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   FaturasRoute: typeof FaturasRoute
   LoginRoute: typeof LoginRoute
   NovaUsinaRoute: typeof NovaUsinaRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
   ServicosRoute: typeof ServicosRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NovaUsinaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/relatorios': {
       id: '/relatorios'
       path: '/relatorios'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaturasRoute: FaturasRoute,
   LoginRoute: LoginRoute,
   NovaUsinaRoute: NovaUsinaRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
   ServicosRoute: ServicosRoute,
 }

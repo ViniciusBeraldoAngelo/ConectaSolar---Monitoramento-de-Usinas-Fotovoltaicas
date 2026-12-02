@@ -1,8 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { User, Moon, SunMedium, Check, Palette, LogOut, AlertTriangle } from "lucide-react";
+import {
+  User,
+  Moon,
+  SunMedium,
+  Check,
+  Palette,
+  LogOut,
+  AlertTriangle,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { signOut } from "@/lib/auth";
+import { api } from "@/lib/api";
 import { loadSettings, saveSettings, applyTheme, type Settings } from "@/lib/solar-data";
 
 export const Route = createFileRoute("/configuracoes")({
@@ -36,6 +47,33 @@ function SettingsPage() {
   const [salvo, setSalvo] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmar, setConfirmar] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [senhaExclusao, setSenhaExclusao] = useState("");
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+  const [aguardeExclusao, setAguardeExclusao] = useState(false);
+
+  // RNF05 (LGPD): apaga a conta e todos os dados na API, depois encerra a sessão
+  const excluirConta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!senhaExclusao) {
+      setErroExclusao("Informe sua senha para confirmar.");
+      return;
+    }
+    setAguardeExclusao(true);
+    setErroExclusao(null);
+    try {
+      await api<void>("/api/me", {
+        method: "DELETE",
+        body: JSON.stringify({ senha: senhaExclusao }),
+      });
+      window.localStorage.removeItem("conectasolar-settings");
+      signOut();
+      navigate({ to: "/login", replace: true });
+    } catch (err) {
+      setErroExclusao(err instanceof Error ? err.message : "Não foi possível excluir a conta.");
+      setAguardeExclusao(false);
+    }
+  };
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -192,6 +230,33 @@ function SettingsPage() {
             </div>
           </section>
 
+          {/* Privacidade e dados (LGPD) */}
+          <section className="fade-up mt-5 rounded-2xl border border-border bg-card p-6">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="size-4" /> Privacidade e dados
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              O ConectaSolar guarda os dados abaixo para mostrar a sua usina. Nada é compartilhado
+              com terceiros.
+            </p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>Nome, e-mail e senha (guardada criptografada)</li>
+              <li>Dados da usina e dos inversores</li>
+              <li>Leituras de geração de energia</li>
+              <li>Faturas cadastradas e pedidos de serviço</li>
+            </ul>
+            <button
+              onClick={() => {
+                setExcluindo(true);
+                setSenhaExclusao("");
+                setErroExclusao(null);
+              }}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/15"
+            >
+              <Trash2 className="size-4" /> Excluir minha conta e meus dados
+            </button>
+          </section>
+
           {/* Sessão */}
           <section className="fade-up mt-5 rounded-2xl border border-border bg-card p-6">
             <h2 className="text-sm font-semibold">Sessão</h2>
@@ -206,6 +271,68 @@ function SettingsPage() {
             </button>
           </section>
         </div>
+
+        {excluindo && (
+          <div
+            className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 px-5 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-excluir"
+            onClick={() => setExcluindo(false)}
+          >
+            <form
+              onSubmit={excluirConta}
+              className="fade-up w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-destructive/10 text-destructive">
+                  <AlertTriangle className="size-5" />
+                </span>
+                <div>
+                  <h3 id="titulo-excluir" className="text-base font-semibold">
+                    Excluir a conta?
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Sua conta, usinas, leituras, faturas e pedidos serão apagados. Não dá para
+                    desfazer.
+                  </p>
+                </div>
+              </div>
+              <label className="mt-4 block text-xs font-semibold text-muted-foreground">
+                Digite sua senha para confirmar
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={senhaExclusao}
+                  onChange={(e) => setSenhaExclusao(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
+                />
+              </label>
+              {erroExclusao && (
+                <p role="alert" className="mt-3 text-xs font-medium text-destructive">
+                  {erroExclusao}
+                </p>
+              )}
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExcluindo(false)}
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={aguardeExclusao}
+                  className="rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {aguardeExclusao ? "Excluindo..." : "Excluir definitivamente"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {confirmar && (
           <div

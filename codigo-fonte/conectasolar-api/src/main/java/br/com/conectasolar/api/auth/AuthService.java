@@ -1,6 +1,8 @@
 package br.com.conectasolar.api.auth;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +19,10 @@ import br.com.conectasolar.api.usuario.UsuarioResponse;
 
 @Service
 public class AuthService {
+
+    /** RF02: depois de 5 senhas erradas seguidas, a conta fica bloqueada por 15 minutos. */
+    static final int MAX_TENTATIVAS = 5;
+    static final Duration TEMPO_BLOQUEIO = Duration.ofMinutes(15);
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
@@ -42,12 +48,33 @@ public class AuthService {
         return token(novo);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * As exceções de login não desfazem a transação: a contagem de falhas e o bloqueio
+     * precisam ser gravados mesmo quando a resposta é um erro.
+     */
+    @Transactional(noRollbackFor = {Excecoes.CredenciaisInvalidas.class, Excecoes.ContaBloqueada.class})
     public TokenResponse login(LoginRequest req) {
+        Instant agora = clock.instant();
         Usuario usuario = usuarios.findByEmail(normalizar(req.email()))
-                .filter(u -> passwordEncoder.matches(req.senha(), u.getSenhaHash()))
                 .orElseThrow(Excecoes.CredenciaisInvalidas::new);
+
+        if (usuario.estaBloqueado(agora)) {
+            throw new Excecoes.ContaBloqueada(minutosRestantes(usuario, agora));
+        }
+        if (!passwordEncoder.matches(req.senha(), usuario.getSenhaHash())) {
+            boolean bloqueou = usuario.registrarFalha(agora, MAX_TENTATIVAS, TEMPO_BLOQUEIO);
+            if (bloqueou) {
+                throw new Excecoes.ContaBloqueada(minutosRestantes(usuario, agora));
+            }
+            throw new Excecoes.CredenciaisInvalidas();
+        }
+        usuario.registrarAcesso();
         return token(usuario);
+    }
+
+    private static long minutosRestantes(Usuario usuario, Instant agora) {
+        long segundos = Duration.between(agora, usuario.getBloqueadoAte()).getSeconds();
+        return Math.max(1, (segundos + 59) / 60);
     }
 
     private TokenResponse token(Usuario usuario) {

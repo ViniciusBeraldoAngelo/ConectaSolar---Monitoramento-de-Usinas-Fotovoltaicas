@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(
         String fuso,
+        String urlFrontend,
         Jwt jwt,
         Cors cors,
         Geracao geracao,

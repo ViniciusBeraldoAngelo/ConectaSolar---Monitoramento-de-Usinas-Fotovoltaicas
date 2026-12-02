@@ -135,7 +135,9 @@ function GenerationPage() {
               <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
                 {usina
                   ? `${usina.nome} • ${formatKwh(usina.potenciaKwp)} kWp`
-                  : "Carregando usina…"}
+                  : usinaQ.isPending
+                    ? "Carregando usina…"
+                    : "Nenhuma usina cadastrada"}
               </p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight">Geração de energia</h1>
             </div>

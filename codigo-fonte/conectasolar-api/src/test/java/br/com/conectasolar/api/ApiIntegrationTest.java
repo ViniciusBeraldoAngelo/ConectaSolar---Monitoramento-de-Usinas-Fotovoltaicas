@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import br.com.conectasolar.api.comum.EnvioDeEmail;
 import br.com.conectasolar.api.servico.InstaladoraSimulada;
 import br.com.conectasolar.api.simulacao.SimulacaoService;
 
@@ -49,6 +51,18 @@ class ApiIntegrationTest {
         @Primary
         Clock relogioDeTeste() {
             return Clock.fixed(AGORA, ZoneOffset.UTC);
+        }
+    }
+
+    /** Guarda o último link de redefinição de senha "enviado" por e-mail. */
+    static final AtomicReference<String> ULTIMO_LINK = new AtomicReference<>();
+
+    @TestConfiguration
+    static class CapturaDeEmails {
+        @Bean
+        @Primary
+        EnvioDeEmail emailDeTeste() {
+            return (para, nome, link) -> ULTIMO_LINK.set(para + "|" + link);
         }
     }
 
@@ -155,6 +169,20 @@ class ApiIntegrationTest {
         assertThat(indicadores.get("economiaReais").decimalValue().doubleValue())
                 .isCloseTo(producao.doubleValue() * 0.92, org.assertj.core.data.Offset.offset(0.1));
         assertThat(indicadores.get("potenciaInstantaneaKw").decimalValue()).isPositive();
+        // A semana anterior (18 a 24/11) começa antes dos 10 dias de histórico: sem comparação
+        assertThat(indicadores.get("variacaoPercentual").isNull()).isTrue();
+
+        // Ontem está todo no histórico: o dia tem comparação
+        mvc.perform(get("/api/usinas/{id}/indicadores", usinaId)
+                        .param("periodo", "dia").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.variacaoPercentual").isNumber());
+
+        // O ano anterior não tem histórico completo: a comparação fica nula (sem "+700%")
+        mvc.perform(get("/api/usinas/{id}/indicadores", usinaId)
+                        .param("periodo", "ano").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.variacaoPercentual").doesNotExist());
     }
 
     @Test
@@ -283,6 +311,91 @@ class ApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // ---------- Segurança da conta (RF02, RF03, RNF05) ----------
+
+    @Test
+    void contaBloqueiaNaQuintaSenhaErradaEAteASenhaCertaPassaASerRecusada() throws Exception {
+        String email = emailNovo();
+        registrar(email);
+        for (int i = 1; i <= 4; i++) {
+            loginCom(email, "errada-123").andExpect(status().isUnauthorized());
+        }
+        loginCom(email, "errada-123")
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("15 minutos")));
+        loginCom(email, "senha-forte-123").andExpect(status().isLocked());
+    }
+
+    @Test
+    void acertarASenhaZeraAsTentativas() throws Exception {
+        String email = emailNovo();
+        registrar(email);
+        for (int i = 1; i <= 4; i++) {
+            loginCom(email, "errada-123").andExpect(status().isUnauthorized());
+        }
+        loginCom(email, "senha-forte-123").andExpect(status().isOk());
+        // Contagem zerada: mais uma errada ainda não bloqueia
+        loginCom(email, "errada-123").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void redefinirSenhaPeloLinkDoEmail() throws Exception {
+        String email = emailNovo();
+        registrar(email);
+
+        // E-mail não cadastrado recebe a mesma resposta e não gera link
+        ULTIMO_LINK.set(null);
+        mvc.perform(post("/api/auth/esqueci-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ninguem@exemplo.com\"}"))
+                .andExpect(status().isAccepted());
+        assertThat(ULTIMO_LINK.get()).isNull();
+
+        mvc.perform(post("/api/auth/esqueci-senha").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isAccepted());
+        String[] partes = ULTIMO_LINK.get().split("\\|");
+        assertThat(partes[0]).isEqualTo(email);
+        assertThat(partes[1]).startsWith("http://localhost:8080/redefinir-senha?token=");
+        String token = partes[1].substring(partes[1].indexOf("token=") + 6);
+        String corpo = "{\"token\":\"" + token + "\",\"novaSenha\":\"nova-senha-456\"}";
+
+        mvc.perform(post("/api/auth/redefinir-senha").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isNoContent());
+        loginCom(email, "senha-forte-123").andExpect(status().isUnauthorized());
+        loginCom(email, "nova-senha-456").andExpect(status().isOk());
+
+        // O link só vale uma vez
+        mvc.perform(post("/api/auth/redefinir-senha").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void excluirContaApagaTudoEPedeASenha() throws Exception {
+        String email = emailNovo();
+        registrar(email);
+        String token = login(email, "senha-forte-123");
+        long usinaId = criarUsina(token);
+        mvc.perform(post("/api/usinas/{id}/faturas", usinaId).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"competencia\":\"2026-10\",\"consumoKwh\":300,\"valor\":80,\"vencimento\":\"2026-11-10\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/usinas/{id}/solicitacoes", usinaId).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"servico\":\"limpeza\"}"))
+                .andExpect(status().isCreated());
+        simulacao.atualizarAte(AGORA);
+        instaladora.processarPendentes();
+
+        mvc.perform(delete("/api/me").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"errada-123\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(delete("/api/me").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"senha-forte-123\"}"))
+                .andExpect(status().isNoContent());
+
+        loginCom(email, "senha-forte-123").andExpect(status().isUnauthorized());
+    }
+
     // ---------- Apoio ----------
 
     private static String emailNovo() {
@@ -305,6 +418,11 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return json.readTree(r.getResponse().getContentAsString()).get("token").asText();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions loginCom(String email, String senha) throws Exception {
+        return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"senha\":\"" + senha + "\"}"));
     }
 
     private String tokenNovo() throws Exception {

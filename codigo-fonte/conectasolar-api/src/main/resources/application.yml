@@ -33,6 +33,8 @@ springdoc:
 
 app:
   fuso: America/Sao_Paulo
+  # Endereço do frontend, usado no link de redefinição de senha.
+  url-frontend: ${FRONTEND_URL:http://localhost:8080}
   jwt:
     # Em produção, defina JWT_SECRET com pelo menos 32 caracteres.
     segredo: ${JWT_SECRET:troque-este-segredo-de-desenvolvimento-com-32+}

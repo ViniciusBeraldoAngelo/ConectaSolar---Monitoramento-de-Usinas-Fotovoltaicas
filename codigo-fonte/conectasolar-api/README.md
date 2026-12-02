@@ -93,8 +93,11 @@ Para testar as rotas protegidas no Swagger: chame `POST /api/auth/login`, copie 
 | Método | Rota | O que faz |
 |---|---|---|
 | POST | `/api/auth/registro` | Cria uma conta e devolve o token |
-| POST | `/api/auth/login` | Entra com e-mail e senha |
+| POST | `/api/auth/login` | Entra com e-mail e senha (bloqueia a conta por 15 min após 5 erros seguidos) |
+| POST | `/api/auth/esqueci-senha` | Envia um link de redefinição de senha, válido por 1 hora |
+| POST | `/api/auth/redefinir-senha` | Cria uma senha nova a partir do link |
 | GET | `/api/me` | Dados do usuário e das suas usinas |
+| DELETE | `/api/me` | Exclui a conta e todos os dados (pede a senha) |
 | GET | `/api/usinas` | Lista as usinas do usuário |
 | POST | `/api/usinas` | Cadastra uma usina e seus inversores |
 | GET | `/api/usinas/{id}` | Detalha uma usina |
@@ -111,13 +114,19 @@ Para testar as rotas protegidas no Swagger: chame `POST /api/auth/login`, copie 
 | POST | `/api/solicitacoes/{id}/cancelar` | Desiste do pedido |
 | DELETE | `/api/solicitacoes/{id}` | Remove do histórico um pedido encerrado |
 
+## Segurança da conta
+
+- **Bloqueio:** depois de 5 senhas erradas seguidas, a conta fica bloqueada por 15 minutos (resposta `423`). Um login certo zera a contagem.
+- **Recuperação de senha:** o link leva um token aleatório; o banco guarda só o hash SHA-256 dele. O link vale 1 hora e serve uma vez só. Redefinir a senha também desbloqueia a conta. Por enquanto o e-mail é simulado: o texto com o link aparece no log da API.
+- **Exclusão de conta (LGPD):** `DELETE /api/me` pede a senha e apaga usinas, leituras, faturas, pedidos e a própria conta.
+
 ## Testes
 
 ```bash
 mvn test
 ```
 
-Os testes de integração sobem a aplicação inteira com um banco H2 em memória e um relógio fixo. Eles cobrem login, validação, acesso a dados de outro usuário, geração, indicadores, simulação sem leituras duplicadas, o ciclo de vida das faturas e a negociação completa de um pedido de serviço. Os testes unitários cobrem o modelo solar, os períodos, o status das faturas e as regras de etapa dos pedidos.
+Os testes de integração sobem a aplicação inteira com um banco H2 em memória e um relógio fixo. Eles cobrem login, bloqueio após tentativas erradas, recuperação de senha, exclusão de conta, validação, acesso a dados de outro usuário, geração, indicadores, simulação sem leituras duplicadas, o ciclo de vida das faturas e a negociação completa de um pedido de serviço. Os testes unitários cobrem o modelo solar, os períodos, o status das faturas e as regras de etapa dos pedidos.
 
 A cada push, o GitHub Actions roda `mvn verify`.
 

@@ -39,6 +39,11 @@ public class TratadorDeErros {
         return problema(HttpStatus.UNAUTHORIZED, "Não autorizado", e.getMessage());
     }
 
+    @ExceptionHandler(Excecoes.ContaBloqueada.class)
+    public ProblemDetail contaBloqueada(Excecoes.ContaBloqueada e) {
+        return problema(HttpStatus.LOCKED, "Conta bloqueada", e.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacao(MethodArgumentNotValidException e) {
         Map<String, String> campos = new LinkedHashMap<>();

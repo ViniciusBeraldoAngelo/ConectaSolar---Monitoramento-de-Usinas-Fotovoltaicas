@@ -140,7 +140,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const naLogin = pathname === "/login";
+  // Telas abertas sem login (as demais exigem sessão)
+  const naLogin = pathname === "/login" || pathname === "/redefinir-senha";
   const [estado, setEstado] = useState<"checando" | "logado" | "deslogado">("checando");
 
   useEffect(() => {

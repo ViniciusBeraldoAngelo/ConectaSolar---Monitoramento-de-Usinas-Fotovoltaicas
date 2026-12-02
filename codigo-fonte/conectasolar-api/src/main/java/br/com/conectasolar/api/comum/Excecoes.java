@@ -29,6 +29,14 @@ public final class Excecoes {
         }
     }
 
+    /** 423: conta bloqueada temporariamente por excesso de tentativas (RF02). */
+    public static class ContaBloqueada extends RuntimeException {
+        public ContaBloqueada(long minutosRestantes) {
+            super("Conta bloqueada por excesso de tentativas. Tente de novo em " + minutosRestantes
+                    + (minutosRestantes == 1 ? " minuto" : " minutos") + " ou redefina sua senha.");
+        }
+    }
+
     /** 401: e-mail ou senha incorretos. */
     public static class CredenciaisInvalidas extends RuntimeException {
         public CredenciaisInvalidas() {
