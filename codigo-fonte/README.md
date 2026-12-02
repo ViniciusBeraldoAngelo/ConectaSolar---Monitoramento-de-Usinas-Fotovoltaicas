@@ -2,7 +2,7 @@
 
 App de monitoramento de usinas solares. O dono da usina acompanha a geração de energia e os indicadores do sistema, organiza as faturas da concessionária e pede serviços à empresa instaladora.
 
-Projeto da disciplina Projetos III do curso de Engenharia de Software da UNIGOIÁS. A documentação do trabalho está em [`docs/`](docs).
+Projeto da disciplina Projetos III do curso de Engenharia de Software da UNIGOIÁS. A documentação do trabalho é o PDF na raiz do repositório.
 
 ## Autores
 
