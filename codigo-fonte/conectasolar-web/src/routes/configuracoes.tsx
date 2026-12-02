@@ -45,6 +45,7 @@ const DESTAQUES: { key: Settings["destaque"]; label: string; swatch: string }[] 
 function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [salvo, setSalvo] = useState(false);
+  const [erroFoto, setErroFoto] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmar, setConfirmar] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
@@ -100,8 +101,18 @@ function SettingsPage() {
 
   const update = (patch: Partial<Settings>) => setSettings((s) => (s ? { ...s, ...patch } : s));
 
+  // Regra do RF08: foto de até 5 MB, só imagem
   const onFoto = (file: File | undefined) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErroFoto("Escolha um arquivo de imagem (JPG, PNG ou WebP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setErroFoto("A foto pode ter no máximo 5 MB. Escolha uma imagem menor.");
+      return;
+    }
+    setErroFoto(null);
     const reader = new FileReader();
     reader.onload = () => update({ foto: String(reader.result) });
     reader.readAsDataURL(file);
@@ -153,7 +164,10 @@ function SettingsPage() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => onFoto(e.target.files?.[0])}
+                onChange={(e) => {
+                  onFoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
               />
               <div className="flex-1 space-y-3">
                 <label className="block text-xs font-medium text-muted-foreground">
@@ -176,6 +190,11 @@ function SettingsPage() {
                 </label>
               </div>
             </div>
+            {erroFoto && (
+              <p role="alert" className="mt-3 text-xs text-destructive">
+                {erroFoto}
+              </p>
+            )}
           </section>
 
           {/* Aparência */}
