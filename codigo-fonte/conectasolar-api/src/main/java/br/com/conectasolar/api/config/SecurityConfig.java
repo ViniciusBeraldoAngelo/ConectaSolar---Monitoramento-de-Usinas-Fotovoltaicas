@@ -1,6 +1,7 @@
 package br.com.conectasolar.api.config;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.List;
 
 import javax.crypto.SecretKey;
@@ -18,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
@@ -71,9 +73,17 @@ public class SecurityConfig {
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
 
+    /**
+     * A validade do token é conferida com o mesmo relógio que o gera (JwtService),
+     * para emissão e validação nunca discordarem sobre o horário (nos testes, por exemplo).
+     */
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey chaveJwt) {
-        return NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
+    public JwtDecoder jwtDecoder(SecretKey chaveJwt, Clock clock) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
+        JwtTimestampValidator validadorDeValidade = new JwtTimestampValidator();
+        validadorDeValidade.setClock(clock);
+        decoder.setJwtValidator(validadorDeValidade);
+        return decoder;
     }
 
     @Bean
