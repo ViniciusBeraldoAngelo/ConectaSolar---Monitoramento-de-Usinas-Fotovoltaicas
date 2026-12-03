@@ -1,6 +1,6 @@
 # ConectaSolar
 
-App de monitoramento de usinas solares, desenvolvido na disciplina Projetos III do curso de Engenharia de Software da UNIGOIÁS por Vinicius Beraldo Angelo e Gabryelle Gomes Lima.
+App de monitoramento de usinas solares, desenvolvido na disciplina Projetos III do curso de Engenharia de Software da faculdade UNIGOIÁS por Vinicius Beraldo Angelo e Gabryelle Gomes Lima.
 
 O repositório tem dois itens:
 
