@@ -48,7 +48,7 @@ app:
     # Liga o job que grava leituras simuladas a cada 15 minutos.
     ativa: ${SIMULACAO_ATIVA:true}
     # Na primeira execução, preenche este número de dias para trás.
-    dias-historico: 400
+    dias-historico: ${SIMULACAO_DIAS_HISTORICO:400}
   instaladora-simulada:
     # Responde os pedidos de serviço no lugar da empresa instaladora.
     ativa: ${INSTALADORA_SIMULADA_ATIVA:true}

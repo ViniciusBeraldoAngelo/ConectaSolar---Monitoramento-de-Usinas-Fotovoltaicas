@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.conectasolar.api.comum.Excecoes;
 import br.com.conectasolar.api.usina.UsinaDtos.CriarUsinaRequest;
 import br.com.conectasolar.api.usina.UsinaDtos.InversorRequest;
+import br.com.conectasolar.api.usuario.ContaDemonstracao;
 import br.com.conectasolar.api.usuario.UsuarioRepository;
 
 @Service
@@ -21,13 +22,15 @@ public class UsinaService {
     private final UsuarioRepository usuarios;
     private final Clock clock;
     private final ApplicationEventPublisher eventos;
+    private final ContaDemonstracao demonstracao;
 
     public UsinaService(UsinaRepository usinas, UsuarioRepository usuarios, Clock clock,
-                        ApplicationEventPublisher eventos) {
+                        ApplicationEventPublisher eventos, ContaDemonstracao demonstracao) {
         this.usinas = usinas;
         this.usuarios = usuarios;
         this.clock = clock;
         this.eventos = eventos;
+        this.demonstracao = demonstracao;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +50,7 @@ public class UsinaService {
 
     @Transactional
     public Usina criar(Long usuarioId, CriarUsinaRequest req) {
+        demonstracao.bloquearSeForDemonstracao(usuarioId, "cadastrar outra usina");
         Set<String> codigos = new HashSet<>();
         for (InversorRequest inv : req.inversores()) {
             if (!codigos.add(inv.codigo().trim().toUpperCase())) {

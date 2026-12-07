@@ -37,6 +37,14 @@ public final class Excecoes {
         }
     }
 
+    /** 403: ação desativada na conta de demonstração, que é compartilhada por todos os visitantes. */
+    public static class AcaoIndisponivelNaDemonstracao extends RuntimeException {
+        public AcaoIndisponivelNaDemonstracao(String acao) {
+            super("Na conta de demonstração não dá para " + acao
+                    + ". Crie sua conta grátis para testar tudo.");
+        }
+    }
+
     /** 401: e-mail ou senha incorretos. */
     public static class CredenciaisInvalidas extends RuntimeException {
         public CredenciaisInvalidas() {

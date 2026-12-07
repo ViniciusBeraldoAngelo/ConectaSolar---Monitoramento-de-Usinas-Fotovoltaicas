@@ -13,6 +13,7 @@ import br.com.conectasolar.api.auth.AuthDtos.LoginRequest;
 import br.com.conectasolar.api.auth.AuthDtos.RegistroRequest;
 import br.com.conectasolar.api.auth.AuthDtos.TokenResponse;
 import br.com.conectasolar.api.comum.Excecoes;
+import br.com.conectasolar.api.usuario.ContaDemonstracao;
 import br.com.conectasolar.api.usuario.Usuario;
 import br.com.conectasolar.api.usuario.UsuarioRepository;
 import br.com.conectasolar.api.usuario.UsuarioResponse;
@@ -28,13 +29,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final Clock clock;
+    private final ContaDemonstracao demonstracao;
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, Clock clock) {
+                       JwtService jwtService, Clock clock, ContaDemonstracao demonstracao) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.clock = clock;
+        this.demonstracao = demonstracao;
     }
 
     @Transactional
@@ -62,6 +65,10 @@ public class AuthService {
             throw new Excecoes.ContaBloqueada(minutosRestantes(usuario, agora));
         }
         if (!passwordEncoder.matches(req.senha(), usuario.getSenhaHash())) {
+            // A conta de demonstração é de todos: senhas erradas de um visitante não podem trancá-la.
+            if (demonstracao.eDemonstracao(usuario.getEmail())) {
+                throw new Excecoes.CredenciaisInvalidas();
+            }
             boolean bloqueou = usuario.registrarFalha(agora, MAX_TENTATIVAS, TEMPO_BLOQUEIO);
             if (bloqueou) {
                 throw new Excecoes.ContaBloqueada(minutosRestantes(usuario, agora));

@@ -32,16 +32,20 @@ public class ContaService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbc;
+    private final ContaDemonstracao demonstracao;
 
-    public ContaService(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, JdbcTemplate jdbc) {
+    public ContaService(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, JdbcTemplate jdbc,
+                        ContaDemonstracao demonstracao) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.jdbc = jdbc;
+        this.demonstracao = demonstracao;
     }
 
     /** Pede a senha de novo para confirmar: um token esquecido aberto não basta para apagar a conta. */
     @Transactional
     public void excluir(Long usuarioId, String senha) {
+        demonstracao.bloquearSeForDemonstracao(usuarioId, "excluir a conta");
         Usuario usuario = usuarios.findById(usuarioId)
                 .orElseThrow(() -> new Excecoes.NaoEncontrado("Conta não encontrada."));
         if (!passwordEncoder.matches(senha, usuario.getSenhaHash())) {

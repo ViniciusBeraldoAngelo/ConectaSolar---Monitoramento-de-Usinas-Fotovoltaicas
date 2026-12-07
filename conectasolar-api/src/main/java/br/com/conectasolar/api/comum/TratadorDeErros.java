@@ -44,6 +44,11 @@ public class TratadorDeErros {
         return problema(HttpStatus.LOCKED, "Conta bloqueada", e.getMessage());
     }
 
+    @ExceptionHandler(Excecoes.AcaoIndisponivelNaDemonstracao.class)
+    public ProblemDetail demonstracao(Excecoes.AcaoIndisponivelNaDemonstracao e) {
+        return problema(HttpStatus.FORBIDDEN, "Indisponível na demonstração", e.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacao(MethodArgumentNotValidException e) {
         Map<String, String> campos = new LinkedHashMap<>();
