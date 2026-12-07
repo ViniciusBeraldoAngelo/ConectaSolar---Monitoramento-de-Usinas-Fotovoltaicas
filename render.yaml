@@ -1,0 +1,52 @@
+# Demo online do ConectaSolar no Render (plano gratuito).
+# O banco PostgreSQL fica no Neon. O passo a passo está em docs/deploy.md.
+services:
+  # API em Java/Spring Boot, construída pelo Dockerfile de conectasolar-api
+  - type: web
+    name: conectasolar-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: conectasolar-api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      # Conexão com o Neon, no formato JDBC (veja docs/deploy.md)
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Segredo que assina os tokens de login, gerado pelo próprio Render
+      - key: JWT_SECRET
+        generateValue: true
+      # Endereço do site (frontend), para liberar o CORS e montar o link de redefinição de senha
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+
+  # Frontend em React, publicado como site estático
+  - type: web
+    name: conectasolar-web
+    runtime: static
+    rootDir: conectasolar-web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist/client
+    routes:
+      # Qualquer rota do app (/faturas, /servicos...) abre a mesma página base
+      - type: rewrite
+        source: /*
+        destination: /_shell.html
+    envVars:
+      # Endereço da API, por exemplo https://conectasolar-api.onrender.com
+      - key: VITE_API_URL
+        sync: false
+      - key: SITE_ESTATICO
+        value: "1"
+      - key: ELECTRON_SKIP_BINARY_DOWNLOAD
+        value: "1"
+      - key: NODE_VERSION
+        value: "22"

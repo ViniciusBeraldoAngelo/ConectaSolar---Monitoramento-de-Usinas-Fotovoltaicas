@@ -1,7 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sun, Mail, Lock, User, ArrowRight, ShieldCheck, TrendingUp, Leaf } from "lucide-react";
 import { esqueciSenha, signIn, signUp } from "@/lib/auth";
+import { aguardarApi, cutucarApi } from "@/lib/acordar-api";
+
+const EMAIL_DEMO = "demo@conectasolar.com";
+const SENHA_DEMO = "demo1234";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -42,6 +46,30 @@ function LoginPage() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [acordando, setAcordando] = useState(false);
+
+  // Na demo online a API pode estar dormindo: já começa a acordá-la ao abrir a tela
+  useEffect(() => {
+    cutucarApi();
+  }, []);
+
+  const entrar = async (acao: () => Promise<unknown>, mensagemPadrao: string) => {
+    setErro(null);
+    setCarregando(true);
+    try {
+      await aguardarApi(() => setAcordando(true));
+      await acao();
+      navigate({ to: "/", replace: true });
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : mensagemPadrao);
+      setCarregando(false);
+    } finally {
+      setAcordando(false);
+    }
+  };
+
+  const entrarNaDemo = () =>
+    entrar(() => signIn(EMAIL_DEMO, SENHA_DEMO), "Não foi possível entrar.");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,19 +104,10 @@ function LoginPage() {
       setErro("As senhas não conferem.");
       return;
     }
-    setErro(null);
-    setCarregando(true);
-    try {
-      if (cadastrando) {
-        await signUp(nome.trim(), email, senha);
-      } else {
-        await signIn(email, senha);
-      }
-      navigate({ to: "/", replace: true });
-    } catch (err) {
-      setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
-      setCarregando(false);
-    }
+    await entrar(
+      () => (cadastrando ? signUp(nome.trim(), email, senha) : signIn(email, senha)),
+      "Não foi possível entrar.",
+    );
   };
 
   const irPara = (novo: "entrar" | "cadastrar" | "recuperar") => {
@@ -392,6 +411,12 @@ function LoginPage() {
                 {erro}
               </p>
             )}
+            {acordando && (
+              <p role="status" className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">
+                O servidor da demo estava em repouso e está acordando. Na primeira vez isso leva
+                cerca de 1 minuto.
+              </p>
+            )}
             {aviso && (
               <p
                 role="status"
@@ -444,10 +469,20 @@ function LoginPage() {
             )}
           </p>
 
-          <p className="mt-4 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
-            Conta de demonstração: demo@conectasolar.com, senha demo1234. Ela é criada pela API na
-            primeira vez que o servidor sobe.
-          </p>
+          <div className="mt-4 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
+            <p>
+              Quer só conhecer o app? Entre na conta de demonstração ({EMAIL_DEMO}, senha{" "}
+              {SENHA_DEMO}). Os dados dela voltam ao original todo dia.
+            </p>
+            <button
+              type="button"
+              onClick={entrarNaDemo}
+              disabled={carregando}
+              className="mt-2 font-semibold text-primary hover:underline disabled:opacity-60"
+            >
+              Entrar na demonstração
+            </button>
+          </div>
         </div>
       </div>
     </div>

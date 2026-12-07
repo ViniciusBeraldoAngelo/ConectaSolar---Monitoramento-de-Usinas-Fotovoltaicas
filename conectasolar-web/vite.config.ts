@@ -40,14 +40,19 @@ export default defineConfig(({ command }) => ({
     tanstackStart({
       // Entrada do servidor em src/server.ts (trata erros de SSR)
       server: { entry: "server" },
+      // SITE_ESTATICO=1 gera um site estático (SPA) para hospedar sem servidor Node,
+      // como na demo online. Sem a variável, o build continua gerando o servidor Node
+      // usado pela versão Electron.
+      spa: { enabled: process.env["SITE_ESTATICO"] === "1" },
       // Impede que código de servidor seja importado no navegador
       importProtection: {
         behavior: "error",
         client: { files: ["**/server/**"], specifiers: ["server-only"] },
       },
     }),
-    // No build, gera um servidor Node em dist/ (usado também pela versão Electron)
-    ...(command === "build"
+    // No build, gera um servidor Node em dist/ (usado também pela versão Electron).
+    // No site estático o servidor não é necessário.
+    ...(command === "build" && process.env["SITE_ESTATICO"] !== "1"
       ? [
           nitro({
             preset: "node-server",
